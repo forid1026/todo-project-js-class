@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Todo Manager</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            min-height: 100vh;
+            padding: 40px 15px;
+        }
+
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #111827;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #6b7280;
+            margin-bottom: 25px;
+        }
+
+        .task-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input,
+        button {
+            font-size: 16px;
+            padding: 12px;
+            border-radius: 8px;
+        }
+
+        #taskInput {
+            flex: 1;
+            border: 1px solid #d1d5db;
+            outline: none;
+        }
+
+        #taskInput:focus {
+            border-color: #16a34a;
+        }
+
+        button {
+            border: none;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .add-btn {
+            background: #16a34a;
+            color: white;
+        }
+
+        .add-btn:hover {
+            background: #15803d;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 20px;
+            color: #4b5563;
+            font-size: 14px;
+        }
+
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        #searchInput {
+            flex: 1;
+            border: 1px solid #d1d5db;
+            min-width: 0;
+        }
+
+        .filters {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .filter-btn.active {
+            background: #16a34a;
+            color: white;
+        }
+
+        #taskList {
+            list-style: none;
+        }
+
+        .task-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            margin-bottom: 10px;
+        }
+
+        .task-text {
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        .task-item.completed {
+            background: #f9fafb;
+        }
+
+        .action-btn {
+            padding: 8px 10px;
+            color: white;
+            font-size: 14px;
+        }
+
+        .edit-btn {
+            background: #f59e0b;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px 10px;
+            color: #9ca3af;
+        }
+
+        .clear-btn {
+            background: #111827;
+            color: white;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .clear-btn:hover {
+            background: #374151;
+        }
+
+        @media (max-width: 500px) {
+            .container {
+                padding: 20px;
+            }
+
+            .task-form {
+                flex-direction: column;
+            }
+
+            .toolbar {
+                flex-direction: column;
+            }
+
+            .stats {
+                flex-direction: column;
+            }
+
+            .task-item {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>Smart Todo Manager</h1>
+        <p class="subtitle">Manage your daily tasks efficiently</p>
+
+        <form id="taskForm" class="task-form">
+            <input type="text" id="taskInput" placeholder="Enter a new task..." autocomplete="off">
+            <button type="submit" class="add-btn" id="submitBtn">
+                Add Task
+            </button>
+        </form>
+
+        <div class="stats">
+            <span>Total Tasks: <strong id="totalTasks">0</strong></span>
+            <span>Completed: <strong id="completedTasks">0</strong></span>
+            <span>Remaining: <strong id="remainingTasks">0</strong></span>
+        </div>
+
+        <div class="toolbar">
+            <input type="text" id="searchInput" placeholder="Search tasks...">
+        </div>
+
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="active">Active</button>
+            <button class="filter-btn" data-filter="completed">
+                Completed
+            </button>
+        </div>
+
+        <ul id="taskList"></ul>
+
+        <button id="clearCompleted" class="clear-btn">
+            Clear Completed Tasks
+        </button>
+
+    </div>
+
+    <script>
+
+        const taskInput = document.getElementById("taskInput");
+        const taskForm = document.getElementById("taskForm");
+        const taskList = document.getElementById("taskList");
+
+        const totalTasks = document.getElementById("totalTasks");
+        const completedTasks = document.getElementById("completedTasks");
+        const remainingTasks = document.getElementById("remainingTasks");
+
+        let tasks = [];
+
+        // ==========================
+        // 1. Add Task
+        // ==========================
+
+        taskForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const taskText = taskInput.value.trim();
+
+            if (taskText === "") {
+                alert("Please enter a task!");
+                return;
+            }
+
+            const newTask = {
+                id: Date.now(),
+                text: taskText,
+                completed: false
+            };
+
+            tasks.push(newTask);
+
+            renderTasks();
+
+            taskInput.value = "";
+        });
+
+
+        // ==========================
+        // 2. Render Tasks
+        // ==========================
+
+        function renderTasks() {
+            taskList.innerHTML = "";
+
+            tasks.forEach(function (task, index) {
+
+                const li = document.createElement("li");
+                li.className = "task-item";
+
+                if (task.completed) {
+                    li.classList.add("completed");
+                }
+
+                // Checkbox
+                const checkbox = document.createElement("input");
+                checkbox.type = "checkbox";
+                checkbox.checked = task.completed;
+
+                checkbox.addEventListener("change", function () {
+                    toggleTask(index);
+                });
+
+                // Task text
+                const taskText = document.createElement("span");
+                taskText.className = "task-text";
+                taskText.textContent = task.text;
+
+                // Delete Button
+                const deleteBtn = document.createElement("button");
+                deleteBtn.textContent = "Delete";
+                deleteBtn.className = "action-btn delete-btn";
+
+                deleteBtn.addEventListener("click", function () {
+                    deleteTask(index);
+                });
+
+                // Append elements
+                li.appendChild(checkbox);
+                li.appendChild(taskText);
+                li.appendChild(deleteBtn);
+
+                taskList.appendChild(li);
+            });
+
+            updateStats();
+        }
+
+
+        // ==========================
+        // 3. Delete Task
+        // ==========================
+
+        function deleteTask(index) {
+            tasks = tasks.filter(function (task, i) {
+                return i !== index;
+            });
+
+            renderTasks();
+        }
+
+
+        // ==========================
+        // 4. Complete Task
+        // ==========================
+
+        function toggleTask(index) {
+            tasks[index].completed = !tasks[index].completed;
+
+            renderTasks();
+        }
+
+
+        // ==========================
+        // 5. Task Statistics
+        // ==========================
+
+        function updateStats() {
+
+            const total = tasks.length;
+
+            const completed = tasks.filter(function (task) {
+                return task.completed;
+            }).length;
+
+            const remaining = total - completed;
+
+            totalTasks.textContent = total;
+            completedTasks.textContent = completed;
+            remainingTasks.textContent = remaining;
+        }
+
+    </script>
+
+</body>
+
+</html>
