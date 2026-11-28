@@ -252,6 +252,28 @@
 
         let tasks = [];
 
+        let currentFilter = "all";
+
+        const filterButtons = document.querySelectorAll(".filter-btn");
+
+        // Filter Button Click
+        filterButtons.forEach(function (button) {
+            button.addEventListener("click", function () {
+
+                currentFilter = button.dataset.filter;
+
+                // Active button style
+                filterButtons.forEach(function (btn) {
+                    btn.classList.remove("active");
+                });
+
+                button.classList.add("active");
+
+                renderTasks();
+            });
+        });
+
+
         // ==========================
         // 1. Add Task
         // ==========================
@@ -280,14 +302,25 @@
         });
 
 
-        // ==========================
-        // 2. Render Tasks
-        // ==========================
-
         function renderTasks() {
             taskList.innerHTML = "";
 
-            tasks.forEach(function (task, index) {
+            // Filter Tasks
+            let filteredTasks = tasks;
+
+            if (currentFilter === "active") {
+                filteredTasks = tasks.filter(function (task) {
+                    return task.completed === false;
+                });
+            }
+
+            if (currentFilter === "completed") {
+                filteredTasks = tasks.filter(function (task) {
+                    return task.completed === true;
+                });
+            }
+
+            filteredTasks.forEach(function (task) {
 
                 const li = document.createElement("li");
                 li.className = "task-item";
@@ -302,10 +335,10 @@
                 checkbox.checked = task.completed;
 
                 checkbox.addEventListener("change", function () {
-                    toggleTask(index);
+                    toggleTask(task.id);
                 });
 
-                // Task text
+                // Task Text
                 const taskText = document.createElement("span");
                 taskText.className = "task-text";
                 taskText.textContent = task.text;
@@ -316,10 +349,9 @@
                 deleteBtn.className = "action-btn delete-btn";
 
                 deleteBtn.addEventListener("click", function () {
-                    deleteTask(index);
+                    deleteTask(task.id);
                 });
 
-                // Append elements
                 li.appendChild(checkbox);
                 li.appendChild(taskText);
                 li.appendChild(deleteBtn);
@@ -330,37 +362,29 @@
             updateStats();
         }
 
-
         // ==========================
-        // 3. Delete Task
+        // 4. Complete Task
         // ==========================
 
-        function deleteTask(index) {
-            tasks = tasks.filter(function (task, i) {
-                return i !== index;
+        function toggleTask(id) {
+            tasks.forEach(function (task) {
+                if (task.id === id) {
+                    task.completed = !task.completed;
+                }
             });
 
             renderTasks();
         }
 
-
-        // ==========================
-        // 4. Complete Task
-        // ==========================
-
-        function toggleTask(index) {
-            tasks[index].completed = !tasks[index].completed;
+        function deleteTask(id) {
+            tasks = tasks.filter(function (task) {
+                return task.id !== id;
+            });
 
             renderTasks();
         }
 
-
-        // ==========================
-        // 5. Task Statistics
-        // ==========================
-
         function updateStats() {
-
             const total = tasks.length;
 
             const completed = tasks.filter(function (task) {
@@ -368,12 +392,10 @@
             }).length;
 
             const remaining = total - completed;
-
             totalTasks.textContent = total;
             completedTasks.textContent = completed;
             remainingTasks.textContent = remaining;
         }
-
     </script>
 
 </body>
