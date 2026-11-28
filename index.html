@@ -250,6 +250,12 @@
         const completedTasks = document.getElementById("completedTasks");
         const remainingTasks = document.getElementById("remainingTasks");
 
+        const searchInput = document.getElementById("searchInput");
+
+        searchInput.addEventListener("input", function () {
+            renderTasks();
+        });
+
         let tasks = [];
 
         let currentFilter = "all";
@@ -307,6 +313,14 @@
 
             // Filter Tasks
             let filteredTasks = tasks;
+
+
+            // Search Tasks
+            const searchText = searchInput.value.toLowerCase();
+
+            filteredTasks = tasks.filter(function (task) {
+                return task.text.toLowerCase().includes(searchText);
+            });
 
             if (currentFilter === "active") {
                 filteredTasks = tasks.filter(function (task) {
